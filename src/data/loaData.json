@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T00:34:24.559Z",
+  "generatedAt": "2026-11-30T18:33:23.357Z",
   "months": {
     "2026-01": {
       "open": {
@@ -1258,18 +1258,130 @@
     },
     "2026-11": {
       "breast": {
-        "broadcastReach": 0,
-        "budgetUsed": 0,
-        "budgetLeft": 10000,
-        "quotaLeft": 166666,
-        "dailyReach": []
+        "broadcastReach": 25523,
+        "budgetUsed": 1531.38,
+        "budgetLeft": 8468.62,
+        "quotaLeft": 141143,
+        "dailyReach": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          25523,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
       },
       "brow": {
-        "broadcastReach": 0,
-        "budgetUsed": 0,
-        "budgetLeft": 10000,
-        "quotaLeft": 166666,
-        "dailyReach": []
+        "broadcastReach": 101965,
+        "budgetUsed": 6117.9,
+        "budgetLeft": 3882.1,
+        "quotaLeft": 64701,
+        "dailyReach": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          25511,
+          0,
+          0,
+          25493,
+          0,
+          25485,
+          0,
+          0,
+          0,
+          0,
+          25476
+        ]
+      }
+    },
+    "2026-12": {
+      "breast": {
+        "broadcastReach": 25523,
+        "budgetUsed": 1531.38,
+        "budgetLeft": 8468.62,
+        "quotaLeft": 141143,
+        "dailyReach": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          25523,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "brow": {
+        "broadcastReach": 101965,
+        "budgetUsed": 6117.9,
+        "budgetLeft": 3882.1,
+        "quotaLeft": 64701,
+        "dailyReach": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          25511,
+          0,
+          0,
+          25493,
+          0,
+          25485,
+          0,
+          0,
+          0,
+          0,
+          25476
+        ]
       }
     }
   }
