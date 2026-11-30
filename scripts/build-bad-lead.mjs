@@ -67,6 +67,32 @@
  * tags (never manually tagged with anything beyond the auto calendar tags)
  * — App.jsx's tag Dropdown filter has a "ไม่มี Tag" option for exactly that.
  *
+ * - 2026-11-30/12-01 (per user direction): ทีมเลิกใช้ Plus Connect แล้วเปลี่ยนมาใช้
+ *   Meta Lead Center แทน (ไฟล์/ตำแหน่งเดิม "Lead Plus Connect.xlsx" แต่ชีตใหม่ตั้งแต่
+ *   "พฤศจิกายน" เป็นต้นไปใช้โครงสร้างคอลัมน์ใหม่ทั้งหมด: Created, Name, Email, Source
+ *   (Paid/Organic), Form, Channel (Messenger/Instagram), Stage, Owner, Labels, Phone,
+ *   Secondary phone number, WhatsApp number — ไม่มีคอลัมน์ "id"/"updated_at"/"blocked"
+ *   เลย) ชีตเก่า (สิงหาคม/กันยายน/ตุลาคม) ยังเป็นโครงสร้าง Plus Connect เดิม — ตรวจแยก
+ *   ชีตไหนเป็นแบบไหนจาก header row เอง (ดู LEAD_CENTER_HEADER_MARKERS/isLeadCenterSheet
+ *   ด้านล่าง) แล้วประมวลผลคนละทางแต่รวมผลลัพธ์เป็น leads[] ชุดเดียวกัน — การตัดสินใจ map
+ *   ฟิลด์ (ยืนยันกับผู้ใช้ 2026-11-30/12-01):
+ *     - ไม่ dedupe ชีต Lead Center เลย (ต่างจากชีต Plus Connect เดิมที่ dedupe ด้วย id) —
+ *       แต่ละแถวคือ Log เหตุการณ์เกิด Lead แยกกันจริง ไม่ใช่ "สถานะล่าสุดของ contact" แบบเดิม
+ *     - platform = คอลัมน์ "Channel" (Messenger/Instagram) — ใกล้เคียงความหมายเดิมของ
+ *       platform มากที่สุด
+ *     - "channel" (เดิมคือชื่อเพจ/แคมเปญเต็มจาก channel_name) ไม่มีข้อมูลเทียบเท่าใน Lead
+ *       Center เลย — ปล่อยเป็น null สำหรับ Lead จากชีตนี้ (คอลัมน์ "Source" Paid/Organic
+ *       เป็นคนละมิติ ไม่ใช่ตัวแทนที่ถูกต้องของ "channel" เดิม จึงไม่ใช้)
+ *     - blocked = false เสมอ (ไม่มีคอลัมน์นี้ใน Lead Center)
+ *     - junk = true เฉพาะแถวที่ Stage ตรงกับ "Not Qualified"/"Lead Not Qualified" (ไม่สนตัว
+ *       พิมพ์เล็ก-ใหญ่) ตามที่ผู้ใช้ยืนยัน — แทนแท็ก "ขยะ" เดิมที่ไม่มีคอลัมน์เทียบเท่าแล้ว
+ *     - tags = แยกคอลัมน์ "Labels" ด้วย comma เหมือน tags เดิม แต่ต้องกรอง noise เพิ่มที่
+ *       Plus Connect ไม่เคยมี: token "ad_id.<ตัวเลข>" (ซ้ำแทบทุกแถว คนละค่ากันแทบทุกครั้ง —
+ *       ถ้าไม่กรองออก Tag dropdown ใน App.jsx จะถูกถล่มด้วย tag นับพันแบบไม่มีประโยชน์) และ
+ *       boilerplate คงที่ "messenger_ads"/"Ad response" (ระบบใส่ให้อัตโนมัติทุกแถว ไม่ใช่
+ *       หมวดหมู่จริง) — ดู LEAD_CENTER_NOISE_TAG_RE ด้านล่าง ส่วน CALENDAR_TAG_RE/MONTH_ABBR
+ *       เดิมยังใช้กรองร่วมด้วยเหมือนชีต Plus Connect
+ *
  * Run manually:
  *   node scripts/build-bad-lead.mjs
  *
@@ -79,6 +105,29 @@ import path from "node:path";
 
 const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "June", "July"];
 const CALENDAR_TAG_RE = /^(\d{4}|\d{1,2})$/; // bare year or bare day-of-month
+
+// เฉพาะชีตแบบ Lead Center ใหม่ — กรอง tag ที่เป็น noise ของระบบเอง ไม่ใช่หมวดหมู่จริง (ดูคอมเมนต์หัวไฟล์)
+const LEAD_CENTER_NOISE_TAG_RE = /^(ad_id\.\d+|messenger_ads|ad response)$/i;
+const NOT_QUALIFIED_STAGE_RE = /not\s*qualified/i;
+
+// Header ของชีตแบบ Lead Center ใหม่ไม่มีคอลัมน์ "id" เลย (ต่างจาก Plus Connect เดิมที่มี id เป็น
+// คอลัมน์แรกเสมอ) — ใช้ตรวจว่าชีตนี้เป็นแบบไหนก่อนเลือกวิธีประมวลผล
+function isLeadCenterSheet(header) {
+  return header.includes("Created") && header.includes("Stage") && !header.includes("id");
+}
+
+// แปลง "11/30/2026 8:58am" (M/D/YYYY h:mmam|pm ตามที่ Lead Center export จริง) เป็นวันที่ ISO —
+// new Date(...) ของ Node parse รูปแบบนี้ไม่ได้ตรงๆ (ทดลองแล้ว return Invalid Date) จึงต้อง parse เอง
+function parseLeadCenterDateTime(value) {
+  if (typeof value !== "string") return null;
+  const m = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s*(am|pm)$/i);
+  if (!m) return null;
+  const [, mo, da, yr, hhRaw, , ap] = m;
+  let hh = Number(hhRaw);
+  if (ap.toLowerCase() === "pm" && hh !== 12) hh += 12;
+  if (ap.toLowerCase() === "am" && hh === 12) hh = 0;
+  return `${yr}-${String(Number(mo)).padStart(2, "0")}-${String(Number(da)).padStart(2, "0")}`;
+}
 
 function excelDate(s) {
   if (typeof s !== "number") return null;
@@ -130,11 +179,14 @@ function main() {
     process.exit(1);
   }
 
-  // รวมทุกชีตแล้ว dedupe ด้วย "id" ของ Plus Connect — เทียบ "updated_at" ของแต่ละแถว ใครใหม่กว่าคนนั้นชนะ
+  // รวมทุกชีตแบบ Plus Connect เดิมแล้ว dedupe ด้วย "id" — เทียบ "updated_at" ของแต่ละแถว ใครใหม่กว่าคนนั้นชนะ
   // (ไม่ใช่ชีตไหนมาทีหลังในลำดับ object key — ดูคอมเมนต์หัวไฟล์ เหตุการณ์ 2026-10-01 ว่าทำไมใช้ลำดับชีตเฉยๆ ไม่พอ)
+  // ชีตแบบ Lead Center ใหม่ (isLeadCenterSheet) ไม่ dedupe เลย — เก็บลง leadCenterLeads ตรงๆ (ดูคอมเมนต์หัวไฟล์)
   const leadsById = new Map(); // id -> { updatedAt, lead }
+  const leadCenterLeads = [];
   const skipped = [];
   let totalRows = 0;
+  let leadCenterSheetCount = 0;
   for (const sheetName of sheetNames) {
     const sheet = sheets[sheetName];
     if (!sheet || sheet.length === 0) {
@@ -145,6 +197,32 @@ function main() {
     const col = Object.fromEntries(header.map((h, i) => [h, i]));
     const rows = sheet.slice(1).filter((r) => r.some((c) => c !== "" && c != null));
     totalRows += rows.length;
+
+    if (isLeadCenterSheet(header)) {
+      leadCenterSheetCount++;
+      for (const r of rows) {
+        const d = parseLeadCenterDateTime(r[col.Created]);
+        if (!d) {
+          skipped.push(r);
+          continue;
+        }
+        const rawTags = typeof r[col.Labels] === "string" ? r[col.Labels].split(",").map((t) => t.trim()).filter(Boolean) : [];
+        const meaningfulTags = rawTags.filter(
+          (t) => !CALENDAR_TAG_RE.test(t) && !MONTH_ABBR.includes(t) && !LEAD_CENTER_NOISE_TAG_RE.test(t)
+        );
+        leadCenterLeads.push({
+          d,
+          platform: r[col.Channel] || null,
+          channel: null, // ไม่มีข้อมูลเทียบเท่า "ชื่อเพจ/แคมเปญ" เดิมใน Lead Center — ดูคอมเมนต์หัวไฟล์
+          assignee: r[col.Owner] || null,
+          blocked: false, // ไม่มีคอลัมน์นี้ใน Lead Center
+          junk: NOT_QUALIFIED_STAGE_RE.test(String(r[col.Stage] || "")),
+          tags: meaningfulTags,
+        });
+      }
+      continue;
+    }
+
     for (const r of rows) {
       const d = parseAnyDateToIso(r[col.created_at]);
       if (!d) {
@@ -174,12 +252,14 @@ function main() {
       });
     }
   }
-  const leads = [...leadsById.values()].map((v) => v.lead);
+  const leads = [...[...leadsById.values()].map((v) => v.lead), ...leadCenterLeads];
   leads.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
 
-  console.log(`Parsed ${totalRows} contact rows across ${sheetNames.length} sheet(s) (${sheetNames.join(", ")}) into ${leads.length} unique leads.`);
+  console.log(
+    `Parsed ${totalRows} rows across ${sheetNames.length} sheet(s) (${sheetNames.join(", ")}; ${leadCenterSheetCount} Lead Center-format) into ${leads.length} leads (${leadsById.size} deduped Plus Connect + ${leadCenterLeads.length} Lead Center, no dedup).`
+  );
   if (skipped.length > 0) {
-    console.warn(`Skipped ${skipped.length} row(s) with no parseable created_at:`);
+    console.warn(`Skipped ${skipped.length} row(s) with no parseable created_at/Created:`);
     for (const r of skipped) console.warn("  ", JSON.stringify(r));
   }
 
@@ -191,12 +271,14 @@ function main() {
         generatedAt: new Date().toISOString(),
         source:
           'Generated by scripts/build-bad-lead.mjs from the "Lead Plus Connect.xlsx" SharePoint workbook ' +
-          `(sheets: ${sheetNames.join(", ")} — one per month, auto-discovered, de-duplicated by contact id ` +
-          "across sheets keeping whichever row has the latest \"updated_at\" timestamp per id; full Plus " +
-          'Connect "Contacts" export — every contact, not just ones tagged ' +
-          '"คุณสมบัติไม่ครบ"; that tag is kept in each lead\'s own tags array so it can be filtered on in ' +
-          "App.jsx like any other tag). PII columns (name/phone/email/profile picture/social links) are " +
-          "intentionally excluded.",
+          `(sheets: ${sheetNames.join(", ")} — one per month, auto-discovered). Older sheets are the ` +
+          'full Plus Connect "Contacts" export, de-duplicated by contact id keeping whichever row has the ' +
+          'latest "updated_at" timestamp per id. From 2026-11 onward the team switched to Meta Lead Center ' +
+          "(same file, new column layout, no id/updated_at/blocked columns) — those rows are kept as-is, " +
+          "one per log row, with no cross-row de-duplication. Every contact is kept, not just ones tagged " +
+          '"คุณสมบัติไม่ครบ" (Plus Connect) or staged "Not Qualified" (Lead Center); that status is kept in ' +
+          "each lead's own tags/junk field so it can be filtered on in App.jsx like any other tag. PII " +
+          "columns (name/phone/email/profile picture/social links) are intentionally excluded.",
         leads,
       },
       null,
