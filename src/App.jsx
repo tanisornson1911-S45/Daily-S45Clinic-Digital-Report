@@ -1180,6 +1180,28 @@ function computeOrSalesClosedAll(range, proc) {
 
 // ช่องทาง "Online" ที่นับเป็น Ads Revenue — ชุดเดียวกับ ADS_REVENUE_CHANNELS ใน scripts/send-line-report.mjs
 const ONLINE_CHANNELS = new Set(["Facebook", "Line", "Instagram", "WhatsApp"]);
+
+// กลุ่ม "แท็กสถานะ/คุณภาพ Lead" สำหรับ Dropdown แท็กในหน้า Inbox & Lead (ยืนยันกับผู้ใช้ 2026-12-01 ว่า Dropdown
+// รกเพราะมีแท็กหัตถการ/หมอ/แคมเปญ/ชื่อเซลล์ปนกันกับแท็กสถานะ Lead อยู่ 226 แท็กรวม) — รวมทั้งแท็กจาก Meta Lead
+// Center (Stage ที่ปนมาใน Labels: ดู scripts/build-bad-lead.mjs — Qualified, Intake, ส่งราคาไม่ตอบกลับ,
+// ติดตามเคส, งบประมาณไม่ถึง/ไม่สนใจ, ปิดมัดจำ, ปิดปรึกษา, Converted) และแท็กคุณสมบัติที่ทีมติดมือมาตั้งแต่ Plus
+// Connect เดิม (มีคุณสมบัติ, มีคุณภาพ, คุณสมบัติไม่ครบ, ขยะ) — ให้ขึ้นก่อนแท็กอื่นทั้งหมดใน Dropdown เพราะใช้งาน
+// บ่อยกว่ามาก เรียงภายในกลุ่มนี้ตามจำนวนเหมือนกลุ่มที่เหลือ (ไม่ fix ลำดับตายตัว) — แท็กที่ไม่อยู่ใน list นี้ (เช่น
+// Stage ใหม่ที่ Meta เพิ่มมาทีหลัง) จะตกไปอยู่กลุ่มที่สองโดยอัตโนมัติจนกว่าจะมีคนเพิ่มเข้า list นี้
+const PRIORITY_LEAD_TAGS = new Set([
+  "มีคุณสมบัติ",
+  "มีคุณภาพ",
+  "คุณสมบัติไม่ครบ",
+  "ขยะ",
+  "Qualified",
+  "Intake",
+  "ส่งราคาไม่ตอบกลับ",
+  "ปิดปรึกษา",
+  "ปิดมัดจำ",
+  "งบประมาณไม่ถึง/ไม่สนใจ",
+  "ติดตามเคส",
+  "Converted",
+]);
 // index RAW_TX ด้วย (OR date, หมอ, หัตถการ) -> ช่องทาง เพื่อเอาไว้ join กับ OR_SALES_DATA หาว่าเคสไหนมาจาก Online
 // (OR_SALES_DATA เองไม่มีคอลัมน์ช่องทาง) — ตรงกับ buildRawTxIndex ใน scripts/send-line-report.mjs ทุกประการ
 // สร้างครั้งเดียวตอนโหลดโมดูล ไม่ใช่ทุก render เพราะ RAW_TX เป็นข้อมูลนิ่งของ session นี้
@@ -2903,10 +2925,15 @@ export default function AdsDashboard() {
   const badLeadAllTagsTally = tallyBy(badLeadDateOnly.flatMap((l) => l.tags), (t) => t);
   const badLeadNoTagCount = badLeadDateOnly.filter((l) => l.tags.length === 0).length;
   const BAD_LEAD_NO_TAG = "__no_tag__";
+  // แยกแท็กกลุ่ม "สถานะ/คุณภาพ Lead" (PRIORITY_LEAD_TAGS) ขึ้นก่อนแท็กอื่นทั้งหมด — badLeadAllTagsTally เรียง
+  // ตามจำนวนมากไปน้อยอยู่แล้ว (tallyBy) การ filter จึงยังคงลำดับนั้นไว้ในแต่ละกลุ่มย่อย (ตามที่ผู้ใช้ยืนยัน)
+  const badLeadPriorityTags = badLeadAllTagsTally.filter(([tag]) => PRIORITY_LEAD_TAGS.has(tag));
+  const badLeadOtherTags = badLeadAllTagsTally.filter(([tag]) => !PRIORITY_LEAD_TAGS.has(tag));
   const badLeadTagOptions = [
     ["all", `ทุกแท็ก (${badLeadDateOnly.length})`], // จำนวน Lead ในช่วงวันที่ที่เลือกจริง (ไม่ใช่ผลรวมนับซ้ำของทุกแท็ก เพราะ 1 Lead มีได้หลายแท็ก)
     [BAD_LEAD_NO_TAG, `ไม่มีแท็ก (${badLeadNoTagCount})`],
-    ...badLeadAllTagsTally.map(([tag, count]) => [tag, `${tag} (${count})`]),
+    ...badLeadPriorityTags.map(([tag, count]) => [tag, `${tag} (${count})`]),
+    ...badLeadOtherTags.map(([tag, count]) => [tag, `${tag} (${count})`]),
   ];
   const badLeadOnlyInDateRange = badLeadDateOnly.filter((l) => l.tags.includes(BAD_LEAD_TAG_LABEL)).length;
   const badLeadPctInDateRange = hasFunnelCoverage && summaryInboxTotal > 0 ? (badLeadOnlyInDateRange / summaryInboxTotal) * 100 : null;
