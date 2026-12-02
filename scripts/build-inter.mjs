@@ -93,22 +93,29 @@ function excelDate(s) {
   return dt.toISOString().slice(0, 10);
 }
 
-// รองรับทั้ง Excel serial number และสตริงรูปแบบ D/M/YYYY (แบบไทย วันขึ้นก่อน) ที่เจอในชีต — คัดปีที่ผิดเพี้ยน
-// ชัดเจนออก (เช่น "31/1/1969" ในชีต Jan 01 ซึ่งเป็นรอยกรอกผิดที่มองเห็นได้ชัดเมื่อเทียบกับชื่อชีต/แถวข้างเคียง — ทั้ง
-// รูปแบบสตริงตรงๆ และ Excel serial ของวันที่นั้น ต้องเช็คช่วงปีทั้งคู่ ไม่ใช่แค่ตอน parse จากสตริง)
-function parseInterDate(raw) {
-  let iso = null;
-  if (typeof raw === "number") iso = excelDate(raw);
-  else if (typeof raw === "string") {
+// ดึงเฉพาะ "วันที่ในเดือน" (1-31) จาก Excel serial number หรือสตริง D/M/YYYY (แบบไทย วันขึ้นก่อน) — ไม่สนใจ
+// เดือน/ปีที่กรอกในเซลล์เองเลย แล้วประกอบกลับเป็นวันที่ด้วย monthIso ของ "ชีต" เสมอ (เช่น ชีต "Nov 11" = พ.ย. 2569
+// เสมอ) ตามที่ผู้ใช้ยืนยัน 2026-12 ว่า "ยอดขายลงในชีตเดือนไหน = เป็นของเดือนนั้น" ไม่ใช่ปี/เดือนในช่อง OR Date เอง
+// (ซึ่งใช้แยกสำหรับ Inbox/Lead ที่อื่นในระบบ ไม่ใช่ส่วนนี้) — เดิมเช็คแค่ช่วงปี 2025-2027 กว้างเกินไป จับ Typo ปีแบบ
+// "2026 พิมพ์เป็น 2027/2028" ไม่ได้เลย (พบจริงในชีต "Nov 11": 3 แถวรวม ฿1,576,970 ถูกดันไปเป็นปี 2570/2571 แทน
+// เพราะกรอกผิด — ทำให้ Dashboard มองไม่เห็นยอดนี้ในเดือน พ.ย. 2569 เลย จนกว่าจะมีคนเลือกดูช่วงปี 2570/2571 ซึ่งไม่มี
+// ใครเลือกดู) ฟังก์ชันนี้แก้ปัญหานั้นที่ต้นเหตุ — คงแค่ "วัน" จากที่กรอกไว้ (เชื่อถือได้สูงกว่ามาก เพราะคนละชนิด Typo
+// กับปี) แล้วใช้เดือน/ปีจากชื่อชีตแทนเสมอ พร้อม validate ว่าวันที่ประกอบกลับมาเป็นวันจริงของเดือนนั้น (กัน "30 ก.พ."
+// ถ้าเผลอพิมพ์วันผิดด้วย) คืน null ถ้าสร้างวันที่ไม่ได้เลย (แถวนั้นไม่มีวันระบุ — ใช้ lastDate forward-fill ต่อไปตามเดิม)
+function parseInterDate(raw, monthIso) {
+  let day = null;
+  if (typeof raw === "number") {
+    day = new Date(Math.round((raw - 25569) * 86400 * 1000)).getUTCDate();
+  } else if (typeof raw === "string") {
     const m = raw.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (m) {
-      const [, d, mo, y] = m;
-      iso = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    }
+    if (m) day = Number(m[1]);
   }
-  if (!iso) return null;
-  const yearNum = Number(iso.slice(0, 4));
-  if (yearNum < 2025 || yearNum > 2027) return null;
+  if (day == null) return null;
+
+  const iso = `${monthIso}-${String(day).padStart(2, "0")}`;
+  const [y, mo, d] = iso.split("-").map(Number);
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return null;
   return iso;
 }
 
@@ -168,8 +175,22 @@ function main() {
     for (const r of sheet.slice(headerRowIdx + 1)) {
       if (!r.some((c) => c !== "" && c != null)) continue; // แถวว่างล้วน
       const rawDate = dateCol >= 0 ? r[dateCol] : null;
-      const parsedDate = parseInterDate(rawDate);
+      const parsedDate = parseInterDate(rawDate, monthIso);
       if (parsedDate) lastDate = parsedDate; // มีวันที่ระบุ -> ใช้และจำไว้ใช้กับแถวถัดไปที่ว่าง (เคสเดียวกัน หลายหัตถการ)
+      // แจ้งเตือนเฉยๆ (ไม่บล็อก) ถ้าปี/เดือนที่กรอกในเซลล์เองไม่ตรงกับชื่อชีต — parseInterDate แก้ให้เป็นเดือนของ
+      // ชีตเสมอแล้ว (ดูคอมเมนต์ฟังก์ชัน) แต่ log ไว้ให้เห็นว่าแก้ไปกี่แถว/แถวไหนบ้าง เผื่อ Typo วันที่ (ไม่ใช่แค่ปี)
+      // จะได้ตรวจสอบย้อนหลังได้จาก GitHub Actions log ของ workflow นี้ — ต้องเช็คทั้ง Excel serial number (รูปแบบ
+      // ที่เจอจริงในชีตนี้ทุกแถว ไม่ใช่สตริง) และสตริง D/M/YYYY (เผื่อชีตอื่นกรอกเป็นสตริงตรงๆ)
+      let enteredYearMonth = null;
+      if (typeof rawDate === "number") {
+        enteredYearMonth = excelDate(rawDate).slice(0, 7);
+      } else if (typeof rawDate === "string") {
+        const m = rawDate.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (m) enteredYearMonth = `${m[3]}-${m[2].padStart(2, "0")}`;
+      }
+      if (enteredYearMonth && enteredYearMonth !== monthIso) {
+        console.warn(`  ! Sheet "${sheetName}": date cell (raw: ${JSON.stringify(rawDate)}, entered as ${enteredYearMonth}) doesn't match this sheet's month (${monthIso}) — treated as day ${parsedDate?.slice(-2)} of ${monthIso} instead.`);
+      }
 
       const doctorRaw = r[doctorCol];
       const surgeryRaw = r[surgeryCol];
