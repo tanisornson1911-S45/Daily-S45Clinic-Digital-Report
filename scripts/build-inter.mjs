@@ -19,12 +19,20 @@
  *
  * Sheet layout: header row 0, one row per case/line-item. A patient with
  * multiple procedures (e.g. Nose Open + Breast in the same visit) gets one
- * row per procedure — later rows leave HN/Date blank (spreadsheet-style
- * "same as row above"), so this script forward-fills the date from the
- * last row that had one. Column names vary slightly month to month
- * ("Medical check up\nEtc." / "Medical check up +etc" / "Medical chech up"
- * typo / plain "Medical check up", "Date" vs "Date OR") — resolved by
- * fuzzy header matching (findCol) instead of fixed indices.
+ * row per procedure — later rows leave HN/Date/Name-Surname blank
+ * (spreadsheet-style "same as row above"), so this script forward-fills
+ * both the date AND the name from the last row that had one. Column names
+ * vary slightly month to month ("Medical check up\nEtc." / "Medical check
+ * up +etc" / "Medical chech up" typo / plain "Medical check up", "Date" vs
+ * "Date OR") — resolved by fuzzy header matching (findCol) instead of
+ * fixed indices.
+ *
+ * `name` (added 2026-12, per user direction) — unlike build-bad-lead.mjs,
+ * this does NOT redact the patient name: App.jsx's "Inbox & Lead" page
+ * shows real names for every other procedure's "ปิด OR" customer list
+ * (from RAW_TX), so Inter cases need the same field to appear in that same
+ * table when the "Inter" procedure filter is selected (previously showed
+ * 0 rows always — INTER_SALE_DATA cases never had a name at all).
  *
  * deposit = Online price + Medical check up/Etc. column (NOT Top up)
  * total = the Total column, as-is — same formula the old hand-typed
@@ -149,7 +157,7 @@ function main() {
     // วันที่ค้างอยู่ก่อนแถว header จริง (เช่น [46296,"","",...]) ทำให้ sheet[0] ไม่ใช่ header เลยหาคอลัมน์ไม่เจอ
     // และทั้งชีตถูกข้ามไปเงียบๆ ทั้งที่มีข้อมูลเคสจริงอยู่ข้างใน — ไล่หาใน 3 แถวแรกแทนที่จะเชื่อว่า index 0 เสมอ
     let headerRowIdx = -1;
-    let dateCol = -1, doctorCol = -1, surgeryCol = -1, onlineCol = -1, medicalCol = -1, totalCol = -1;
+    let dateCol = -1, doctorCol = -1, surgeryCol = -1, onlineCol = -1, medicalCol = -1, totalCol = -1, nameCol = -1;
     for (let i = 0; i < Math.min(3, sheet.length); i++) {
       const candidate = sheet[i];
       const dCol = findCol(candidate, (h) => h === "doctor");
@@ -163,6 +171,7 @@ function main() {
         dateCol = findCol(candidate, (h) => h.includes("date"));
         onlineCol = findCol(candidate, (h) => h === "online price");
         medicalCol = findCol(candidate, (h) => h.includes("medical"));
+        nameCol = findCol(candidate, (h) => h.includes("name"));
         break;
       }
     }
@@ -172,11 +181,14 @@ function main() {
     }
 
     let lastDate = `${monthIso}-01`; // fallback ถ้าแถวแรกๆ ของชีตไม่มีวันที่ระบุเลย
+    let lastName = null; // ชื่อลูกค้า — forward-fill เหมือน lastDate เพราะแถวต่อของเคสเดียวกัน (หัตถการที่ 2 ขึ้นไป) เว้นชื่อว่างไว้เหมือนวันที่
     for (const r of sheet.slice(headerRowIdx + 1)) {
       if (!r.some((c) => c !== "" && c != null)) continue; // แถวว่างล้วน
       const rawDate = dateCol >= 0 ? r[dateCol] : null;
       const parsedDate = parseInterDate(rawDate, monthIso);
       if (parsedDate) lastDate = parsedDate; // มีวันที่ระบุ -> ใช้และจำไว้ใช้กับแถวถัดไปที่ว่าง (เคสเดียวกัน หลายหัตถการ)
+      const rawName = nameCol >= 0 ? r[nameCol] : null;
+      if (typeof rawName === "string" && rawName.trim()) lastName = rawName.trim();
       // แจ้งเตือนเฉยๆ (ไม่บล็อก) ถ้าปี/เดือนที่กรอกในเซลล์เองไม่ตรงกับชื่อชีต — parseInterDate แก้ให้เป็นเดือนของ
       // ชีตเสมอแล้ว (ดูคอมเมนต์ฟังก์ชัน) แต่ log ไว้ให้เห็นว่าแก้ไปกี่แถว/แถวไหนบ้าง เผื่อ Typo วันที่ (ไม่ใช่แค่ปี)
       // จะได้ตรวจสอบย้อนหลังได้จาก GitHub Actions log ของ workflow นี้ — ต้องเช็คทั้ง Excel serial number (รูปแบบ
@@ -214,7 +226,7 @@ function main() {
       const medical = medicalCol >= 0 && typeof r[medicalCol] === "number" ? r[medicalCol] : 0;
       const deposit = online + medical;
 
-      cases.push({ d: lastDate, doctor: doctorCode, proc, deposit, total });
+      cases.push({ d: lastDate, doctor: doctorCode, proc, deposit, total, name: lastName });
     }
   }
 

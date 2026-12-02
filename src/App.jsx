@@ -2601,16 +2601,41 @@ export default function AdsDashboard() {
   //   (เป็นตารางสรุปยอดราย เดือน×หมอ×หัตถการ×วันที่ เท่านั้น) จึงทำรายชื่อไม่ได้จากไฟล์นั้นโดยตรง — ใช้ RAW_TX
   //   กรองด้วย "OR Date" (t.or) แทน (คนละไฟล์กับการ์ด "จำนวนเคสที่ปิด OR" ด้านบนซึ่งยังนับจากไฟล์ทางการอยู่ — รายชื่อ
   //   ชุดนี้จึงเป็นข้อมูลอ้างอิงเพื่อดูรายเคส ไม่ใช่ตัวเลขที่ reconcile กับการ์ดด้านบนเป๊ะๆ)
+  // ย้ายขึ้นมาจากเดิม (ใกล้ๆ สรุปยอดปิดมัดจำแยกตาม Sale ด้านล่าง) เพราะตอนนี้ consultListRows/depositListRows/
+  // orListRows ด้านล่างนี้ก็ใช้ด้วย — ต้องประกาศก่อนใช้
+  const procLabelForSale = (p) => CATEGORIES[p]?.label ?? "อื่นๆ (Ultera/Filler/Skin/ฯลฯ)";
   const inboxListMatchesProc = (p) => inboxDailyFilter === "all" || p === inboxDailyFilter;
   const consultListRows = CONSULT_TX.filter(
     (t) => t.d >= dateRange.start && t.d <= dateRange.end && inboxListMatchesProc(t.p)
-  ).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  )
+    .map((t) => ({ ...t, pLabel: procLabelForSale(t.p) }))
+    .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
   const depositListRows = RAW_TX.filter(
     (t) => t.d >= dateRange.start && t.d <= dateRange.end && t.dep > 0 && inboxListMatchesProc(t.p)
-  ).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
-  const orListRows = RAW_TX.filter(
-    (t) => t.or && t.or >= dateRange.start && t.or <= dateRange.end && inboxListMatchesProc(t.p)
-  ).sort((a, b) => (a.or < b.or ? 1 : a.or > b.or ? -1 : 0));
+  )
+    .map((t) => ({ ...t, pLabel: procLabelForSale(t.p) }))
+    .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  // "ปิด OR" สำหรับหัตถการ "Inter" โดยเฉพาะ (ผู้ใช้ขอ 2026-12) — RAW_TX ไม่มีเคส Inter เลย (คนละไฟล์ต้นฉบับ "Inter
+  // S45 2026 - Sale part" ผ่าน INTER_SALE_DATA เหมือนที่อื่นในหน้านี้ใช้ — ดู computeInterRowsForRange) จึงต้องสร้าง
+  // รายชื่อแยกจาก INTER_SALE_DATA.cases โดยตรงแทน RAW_TX เมื่อเลือกตัวกรองนี้ — c.d ของ Inter คือ OR Date อยู่แล้ว
+  // (build-inter.mjs ยึดเดือนของชีตเสมอ ไม่ใช่ปีที่กรอกในเซลล์ ดูคอมเมนต์ที่นั่น) ไม่มี Sale Online/Sale Consult
+  // แยกให้เหมือน RAW_TX (ไฟล์ Inter เป็นตารางสรุปหลังปิดเคสแล้ว ไม่มีขั้นตอนปรึกษา/มัดจำแยกต่างหาก) จึงปล่อยว่าง
+  const orListRows =
+    inboxDailyFilter === "inter"
+      ? INTER_SALE_DATA.cases
+          .filter((c) => c.d >= dateRange.start && c.d <= dateRange.end)
+          .map((c) => ({
+            or: c.d,
+            name: c.name || "—",
+            pLabel: INTER_PROC_LABELS[c.proc] || c.proc,
+            doc: INTER_DOCTOR_LABELS[c.doctor] || c.doctor,
+            saleOnline: null,
+            saleConsult: null,
+          }))
+          .sort((a, b) => (a.or < b.or ? 1 : a.or > b.or ? -1 : 0))
+      : RAW_TX.filter((t) => t.or && t.or >= dateRange.start && t.or <= dateRange.end && inboxListMatchesProc(t.p))
+          .map((t) => ({ ...t, pLabel: procLabelForSale(t.p) }))
+          .sort((a, b) => (a.or < b.or ? 1 : a.or > b.or ? -1 : 0));
 
   // "ปิดปรึกษา/ปิดมัดจำ แยกตามหัตถการ (เทียบ Inbox)" — คำนวณสดตามช่วงวันที่ที่เลือกจริงแล้ว (เดิมเป็นยอดรวมทั้งเดือน
   // เพราะไม่มีข้อมูล Inbox รายวันจริง ตอนนี้มีแล้วจาก adDaily.json) · เคสปิดแล้ว = dep>0 ตามมาตรฐานเดียวกับที่ใช้
@@ -2957,8 +2982,8 @@ export default function AdsDashboard() {
   const badLeadAssigneeTally = tallyBy(badLeadInRange, (l) => l.assignee || "ยังไม่มอบหมาย");
   // สรุปยอดปิดมัดจำ แยกตาม Sale (ผู้ใช้ขอเพิ่ม 2569-09-09) — จากคอลัมน์ "Sale ปิดมัดจำ" ในไฟล์ Data S45 Clinic
   // (ชีต "มัดจำ 2026") ที่ RAW_TX.sale เก็บไว้แล้ว (เดิมอ่านแต่ไม่ได้ใช้) นับเฉพาะแถวที่ dep>0 (ปิดมัดจำจริง) ตาม
-  // ช่วงวันที่ที่เลือก (txInRange) — Dropdown 3 ตัว (Sale/หัตถการ/คุณหมอ) กรองซ้อนกันได้
-  const procLabelForSale = (p) => CATEGORIES[p]?.label ?? "อื่นๆ (Ultera/Filler/Skin/ฯลฯ)";
+  // ช่วงวันที่ที่เลือก (txInRange) — Dropdown 3 ตัว (Sale/หัตถการ/คุณหมอ) กรองซ้อนกันได้ (ย้าย procLabelForSale
+  // ขึ้นไปประกาศก่อน consultListRows/depositListRows/orListRows ด้านบนแล้ว เพราะตอนนี้ใช้ตรงนั้นด้วย)
   // ตัวเลขในวงเล็บของ Dropdown = จำนวนเคสปิดมัดจำ "ตามช่วงวันที่ที่เลือกอยู่ตอนนี้" (ไม่ใช่ยอดรวมทุกช่วงเวลาเหมือนตอน
   // แรก — ผู้ใช้แจ้ง 2569-09-10 ว่าอยากให้ตัวเลขผูกกับวันที่ด้วย) รายการจึงยุบ/ขยายตามจริงเมื่อเปลี่ยนวันที่ — ไม่ผูก
   // กับอีก 2 Dropdown ที่เหลือ (กรองแค่ตามวันที่อย่างเดียว) ไม่งั้นเลือกหลาย Dropdown พร้อมกันแล้วรายการจะยุบจนงง
@@ -4383,7 +4408,10 @@ export default function AdsDashboard() {
                 label: "ปิด OR",
                 rows: orListRows,
                 dateField: "or",
-                sourceNote: 'ชีต "มัดจำ 2026" (กรองด้วย "OR Date" — ไฟล์ "ยอดORจริง+Forecast (พี่เปา)" ไม่มีคอลัมน์ชื่อลูกค้า จึงใช้ชีตนี้แทนสำหรับรายชื่อ ไม่ใช่ตัวเลขทางการ)',
+                sourceNote:
+                  inboxDailyFilter === "inter"
+                    ? 'ไฟล์ "Inter S45 2026 - Sale part" (กรองด้วย "OR Date" — วันที่ยึดตามเดือนของชีตเสมอ ดูคอมเมนต์ scripts/build-inter.mjs) ไม่มี Sale Online/Sale Consult แยกให้เหมือนหัตถการอื่น เพราะไฟล์นี้เป็นตารางสรุปหลังปิดเคสแล้ว'
+                    : 'ชีต "มัดจำ 2026" (กรองด้วย "OR Date" — ไฟล์ "ยอดORจริง+Forecast (พี่เปา)" ไม่มีคอลัมน์ชื่อลูกค้า จึงใช้ชีตนี้แทนสำหรับรายชื่อ ไม่ใช่ตัวเลขทางการ)',
                 getDoctor: (t) => t.doc || "รอระบุ",
               },
             };
@@ -4423,7 +4451,7 @@ export default function AdsDashboard() {
                           <tr key={i} className="border-t border-slate-100">
                             <td className="py-1.5 px-2 text-slate-700">{t.name || "—"}</td>
                             <td className="py-1.5 px-2 text-slate-500">{fmtDateTh(t[active.dateField])}</td>
-                            <td className="py-1.5 px-2 text-slate-600">{procLabelForSale(t.p)}</td>
+                            <td className="py-1.5 px-2 text-slate-600">{t.pLabel}</td>
                             <td className="py-1.5 px-2 text-slate-600">{active.getDoctor(t)}</td>
                             <td className="py-1.5 px-2 text-slate-600">
                               {[t.saleOnline ? `Online: ${t.saleOnline}` : null, t.saleConsult ? `Consult: ${t.saleConsult}` : null]
