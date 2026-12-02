@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T18:33:44.071Z",
+  "generatedAt": "2026-12-02T05:08:30.224Z",
   "minMonth": "2026-08",
   "months": {
     "2026-08": {
@@ -5094,7 +5094,7 @@
             0
           ],
           "dailyConsult": [
-            1,
+            2,
             0,
             0,
             0,
@@ -5264,7 +5264,7 @@
             0
           ],
           "dailyConsult": [
-            6,
+            7,
             0,
             0,
             0,
@@ -5384,15 +5384,15 @@
           "depositValue": 0
         },
         "brow_hairline": {
-          "consult": 1,
+          "consult": 2,
           "deposit": 2,
-          "consultValue": 99900,
+          "consultValue": 185790,
           "depositValue": 235790
         },
         "all": {
-          "consult": 6,
+          "consult": 7,
           "deposit": 3,
-          "consultValue": 562700,
+          "consultValue": 648590,
           "depositValue": 258690
         }
       },
