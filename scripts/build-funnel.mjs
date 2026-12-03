@@ -40,11 +40,21 @@
  * not swapped for a freshly-rebuilt version). August was the first month
  * this script ever built live, so that's kept as the boundary.
  *
- * dailyDeposit/dailyOr/dailyOrCases <- always derived from src/data/rawTx.json
- * (the "มัดจำ 2026" ledger RAW_TX uses) regardless of which source fed
- * dailyAds/dailyInbox, because neither the Excel sheet nor the Facebook API
- * has these — the sheet's own deposit/OR rows aren't filled in in real time,
- * and Facebook obviously doesn't know about clinic deposits.
+ * dailyDeposit/dailyOrCases <- always derived from src/data/rawTx.json (the "มัดจำ
+ * 2026" ledger RAW_TX uses) regardless of which source fed dailyAds/dailyInbox,
+ * because neither the Excel sheet nor the Facebook API has these — the sheet's
+ * own deposit/OR rows aren't filled in in real time, and Facebook obviously
+ * doesn't know about clinic deposits.
+ *
+ * dailyOr/orTotal (the money, not the case count) <- changed 2026-12-03 to
+ * src/data/orSales.json (the "ยอด OR จริง+Forecast (พี่เปา)" sheet) instead of
+ * RAW_TX, per user direction — RAW_TX is proven to undercount real closed-OR
+ * sales significantly (same issue Box 1 "ยอดขายรวมทุกช่องทาง" on Overview was
+ * fixed for on 2026-10-28, just never applied here too until a user report
+ * on the "Sales Funnel Performance" card's "ยอด OR จริง" figure for ยกคิ้ว/
+ * November 2026 surfaced it). orSales.json already has day-level entries
+ * (exploded from the sheet's own day-of-month columns), so dailyOr can still
+ * be computed the same way, just from a more accurate source.
  *
  * dailyConsult <- derived from src/data/consultTx.json (scripts/build-consult-tx.mjs,
  * the dedicated "ปรึกษา 2026" sheet) instead, per user direction 2026-11-04 —
@@ -156,7 +166,7 @@ function blocksFromAdDaily(monthData) {
 
 // Builds one month's funnel breakdown from pre-parsed blocks (source-agnostic — Excel sheet or
 // adDaily.json, caller already picked which).
-function buildMonthFunnel(monthIso, blocks, rawTx, consultTx) {
+function buildMonthFunnel(monthIso, blocks, rawTx, consultTx, orSalesEntries) {
   const DAYS_IN_MONTH = new Date(Number(monthIso.slice(0, 4)), Number(monthIso.slice(5, 7)), 0).getDate();
 
   // Real coverage = the run of non-null daily values from day 1 (both sources leave future days
@@ -175,6 +185,13 @@ function buildMonthFunnel(monthIso, blocks, rawTx, consultTx) {
 
   const monthTx = rawTx.filter((t) => t.d.startsWith(monthIso));
   const monthConsultTx = consultTx.filter((t) => t.d.startsWith(monthIso));
+  // ยอด OR จริง (orTotal/dailyOr) เปลี่ยนมาใช้ src/data/orSales.json (ชีต "ยอด OR จริง+Forecast (พี่เปา)" —
+  // ไฟล์ทางการที่ทีมยืนยันแล้วว่าแม่นยำกว่า RAW_TX มาก เช่น ก.ค. 2569 ให้ ฿24.17M vs RAW_TX's ฿16.45M) แทน
+  // RAW_TX (t.or) ตามที่ผู้ใช้ยืนยัน 2026-12-03 หลังพบว่าการ์ด "Sales Funnel Performance" ยังใช้ RAW_TX ที่นับ
+  // ยอดตกหล่นอยู่ (คนละจุดกับ Box 1 "ยอดขายรวมทุกช่องทาง" บน Overview ที่แก้ไปแล้วตั้งแต่ 2026-10-28) — ไฟล์นี้มี
+  // วันที่ระดับวันอยู่แล้ว (explode จากคอลัมน์วันที่ 1-31 ในชีตต้นฉบับ) จึงยังคำนวณ dailyOr ได้แบบเดียวกับเดิม
+  // dailyOrCases ยังคงอิง RAW_TX เหมือนเดิม (ไฟล์ทางการไม่มีคอลัมน์ชื่อลูกค้า/นับเคสรายวันแยกให้)
+  const monthOrSales = orSalesEntries.filter((e) => e.d.startsWith(monthIso));
 
   const out = {};
   const closeCounts = {};
@@ -255,18 +272,25 @@ function buildMonthFunnel(monthIso, blocks, rawTx, consultTx) {
         depositValue += amt;
       }
       if (t.or) {
-        // นับเฉพาะเคสที่ "วันผ่าตัดจริง" (t.or) อยู่ในเดือนนี้จริงๆ — เคสที่ทักเข้ามาเดือนนี้แต่นัดผ่าตัดเดือนอื่น
-        // ไม่นับเป็น "ปิด OR" ของเดือนนี้
+        // นับเฉพาะ "จำนวนเคส" ที่ปิด OR ของเดือนนี้จาก RAW_TX ต่อไป (ไม่มีคอลัมน์ชื่อลูกค้าให้นับจากไฟล์ทางการ) —
+        // ส่วนยอดเงิน (dailyOr/orTotal) เปลี่ยนไปใช้ monthOrSales ด้านล่างแทนแล้ว (ดูคอมเมนต์ที่ monthOrSales)
         const oi = orDayIndex(t.or);
-        if (oi >= 0) {
-          dailyOr[oi] += amt;
-          dailyOrCases[oi]++;
-          orTotal += amt;
-        }
+        if (oi >= 0) dailyOrCases[oi]++;
       }
       if (t.dep > 0 || t.cons) {
         closedCount++;
         sales += amt;
+      }
+    }
+
+    // ยอดเงิน "ปิด OR" ของหมวดนี้ — จาก orSales.json (ไฟล์ทางการ) ไม่ใช่ RAW_TX แล้ว (ดูคอมเมนต์ที่ monthOrSales
+    // ด้านบน) entries ของไฟล์นี้มี d ระดับวันอยู่แล้ว (explode จากคอลัมน์วันที่ในชีตต้นฉบับ) จึงยังทำ dailyOr ได้
+    for (const e of monthOrSales) {
+      if (e.proc !== key) continue;
+      const oi = orDayIndex(e.d);
+      if (oi >= 0) {
+        dailyOr[oi] += e.amount;
+        orTotal += e.amount;
       }
     }
 
@@ -350,6 +374,9 @@ function main() {
   const consultTxPath = path.resolve("src/data/consultTx.json");
   const consultTx = JSON.parse(readFileSync(consultTxPath, "utf8"));
 
+  const orSalesPath = path.resolve("src/data/orSales.json");
+  const orSalesEntries = JSON.parse(readFileSync(orSalesPath, "utf8")).entries;
+
   let adDaily = {};
   try {
     adDaily = JSON.parse(readFileSync(path.resolve("src/data/adDaily.json"), "utf8")).months || {};
@@ -400,7 +427,7 @@ function main() {
       continue;
     }
     try {
-      months[iso] = { ...buildMonthFunnel(iso, blocks, rawTx, consultTx), sourceKind };
+      months[iso] = { ...buildMonthFunnel(iso, blocks, rawTx, consultTx, orSalesEntries), sourceKind };
       console.log(`Built ${iso} from ${source}: ads=${months[iso].data.all.ads} inbox=${months[iso].data.all.inbox}`);
     } catch (err) {
       console.warn(`  ! Skipping ${iso} (source: ${source}): ${err.message}`);
