@@ -1264,8 +1264,12 @@ function computeOnlineAdsRevenueForRange(range, proc) {
 // Online price, ยอดมัดจำ = Deposit ของ RAW_TX ทั้งหมด กรอง ch==="Facebook" + หัตถการ และเคสที่ "ไปถึง OR ได้" (t.or
 // ไม่ว่าง) ตามนิยามเดียวกับกล่อง "ยอดขายรวมทุกช่องทาง" ด้านบน (Box 1/2)
 function computeFbSurgeryForRange(range) {
+  // ไม่กรอง t.or (ไปถึง OR ได้) ตรงนี้ ต่างจาก Box 1/2 ของการ์ด "ยอดขายรวมทุกช่องทาง" ด้านบน — ผู้ใช้ชี้ 2026-12-03
+  // ว่าจำนวนเคสของตารางนี้ (กรองช่องทาง Facebook) ขัดกับ "มัดจำต่อบิล" ของการ์ด Per Bill (นับทุกแถว dep>0 ไม่ว่าง
+  // ไปถึง OR ไปหรือยัง) ตารางนี้จึงนับทุกแถวของ RAW_TX ที่ตรง Channel=Facebook + หัตถการ + ช่วงวันที่ ("Tracking
+  // ตามไฟล์ทั้งหมด" ตามที่ผู้ใช้ย้ำ) โดยไม่มีเงื่อนไข "ไปถึง OR ได้" เพิ่ม
   return ["nose_open", "nose_semi", "brow_hairline", "breast_lipo"].map((k) => {
-    const rows = RAW_TX.filter((t) => t.ch === "Facebook" && t.p === k && t.d >= range.start && t.d <= range.end && t.or);
+    const rows = RAW_TX.filter((t) => t.ch === "Facebook" && t.p === k && t.d >= range.start && t.d <= range.end);
     return {
       key: k,
       cases: rows.length,
