@@ -1226,6 +1226,31 @@ function computeOnlineAdsRevenueForRange(range, proc) {
   }
   return total;
 }
+// "ยอดขายจาก Facebook แยกตามหัตถการ" (หน้ายอดขาย) — เดิมคำนวณ total/online/deposit ทั้ง 3 ค่าจาก RAW_TX.tot/
+// .onl/.dep ตรงๆ ของแถวที่ ch==="Facebook" ทำให้ "ยอดขายรวม" นับยอดขายจริงตกหล่นไปมากเหมือนปัญหาเดียวกับ Sales
+// Funnel Performance ที่แก้ไปแล้ว (ดูคอมเมนต์ที่ computeOrSalesForRange) ผู้ใช้ยืนยัน 2026-12-03 ให้เช็ค/แก้ตามนิยาม
+// เดียวกับการ์ด "ยอดขายรวมทุกช่องทาง": ยอดมัดจำ/ยอด Online Price นับเฉพาะเคสที่ "ไปถึง OR ได้" (t.or ไม่ว่าง) จาก
+// RAW_TX เหมือนเดิม แต่ "ยอดขายรวม" อิงยอดปิด OR จริงจากชีตทางการ (OR_SALES_DATA) — join กับ RAW_TX_CHANNEL_INDEX
+// แบบเดียวกับ computeOnlineAdsRevenueForRange เพื่อกรองเฉพาะช่องทาง Facebook (OR_SALES_DATA เองไม่มีคอลัมน์ช่องทาง)
+// หมายเหตุ: คอลัมน์ "ยอดขายรวม" ของการ์ดนี้ จึงยังอิงฝั่ง OR เหมือนเดิม ไม่ได้สวิตช์ไปใช้ CONSULT_TX แบบ Box
+// "ยอดขายรวม (Total Price)" ด้านบน เพราะไฟล์ "ปรึกษา 2026"/CONSULT_TX ไม่มีคอลัมน์ช่องทางให้กรองเฉพาะ Facebook ได้
+function computeFbSurgeryForRange(range) {
+  return ["nose_open", "nose_semi", "brow_hairline", "breast_lipo"].map((k) => {
+    const rows = RAW_TX.filter((t) => t.ch === "Facebook" && t.p === k && t.d >= range.start && t.d <= range.end && t.or);
+    const orRows = OR_SALES_DATA.entries.filter((e) => e.proc === k && e.d >= range.start && e.d <= range.end);
+    const total = orRows.reduce((s, e) => {
+      const ch = RAW_TX_CHANNEL_INDEX.get(`${e.d}|${e.doctor}|${e.proc}`);
+      return ch === "Facebook" ? s + e.amount : s;
+    }, 0);
+    return {
+      key: k,
+      cases: rows.length,
+      deposit: rows.filter((t) => t.dep > 0).reduce((s, t) => s + t.dep, 0),
+      online: rows.reduce((s, t) => s + t.onl, 0),
+      total,
+    };
+  });
+}
 function computeExecMetricsForRange(range, proc) {
   // ชื่อตัวแปรแก้จาก isFullJun เป็น isFullJul แล้ว — เดิมเช็คช่วงเต็มเดือน มิ.ย. ทั้งที่ GRAND_TOTAL/CATEGORIES
   // เป็นข้อมูล ก.ค. ที่ยืนยันแล้ว (ไม่ตรงกับ isJunFull ระดับ component ที่เช็ค ก.ค. อยู่แล้ว) ทำให้ถ้าเลือกช่วง
@@ -2026,20 +2051,12 @@ export default function AdsDashboard() {
   const activeFbSurgery = isJunFull
     ? FB_SURGERY
     : (() => {
-        const fb = txInRange.filter((t) => t.ch === "Facebook");
         const spendByCat = categorySpendForRange(dateRange);
-        return ["nose_open", "nose_semi", "brow_hairline", "breast_lipo"].map((k) => {
-          const rows = fb.filter((t) => t.p === k);
-          return {
-            key: k,
-            label: PROC_LABELS_SHORT[k],
-            spend: spendByCat[k] ?? null,
-            cases: rows.length,
-            deposit: rows.reduce((s, r) => s + r.dep, 0),
-            online: rows.reduce((s, r) => s + r.onl, 0),
-            total: rows.reduce((s, r) => s + r.tot, 0),
-          };
-        });
+        return computeFbSurgeryForRange(dateRange).map((r) => ({
+          ...r,
+          label: PROC_LABELS_SHORT[r.key],
+          spend: spendByCat[r.key] ?? null,
+        }));
       })();
   const activeFbByKey = Object.fromEntries(activeFbSurgery.map((r) => [r.key, r]));
   const activeFbTotal = activeFbSurgery.reduce(
@@ -2194,11 +2211,19 @@ export default function AdsDashboard() {
         sales: interRangeRows.reduce((s, r) => s + r.total, 0),
       }
     : {
-        deposit: txInRangeByProc.reduce((s, t) => s + t.dep, 0),
-        online: txInRangeByProc.reduce((s, t) => s + t.onl, 0),
-        // ยอดขายรวมทุกช่องทาง = ยอดปิด OR จริงจากชีต "ยอดORจริง+Forecast (พี่เปา)" ไม่ใช่ RAW_TX.tot อีกต่อไป
-        // (ดูคอมเมนต์ที่ computeOrSalesForRange ด้านบน — RAW_TX นับยอดขายจริงตกหล่นไปมาก)
-        sales: computeOrSalesForRange(dateRange, procFilter),
+        // ยอดมัดจำรวม = เฉพาะเคสที่ "ปิดมัดจำและไปถึง OR ได้" ตามที่ผู้ใช้ยืนยัน 2026-12-03 (ไม่ใช่ทุกเคสที่ปิด
+        // มัดจำ — เคสที่ปิดมัดจำแล้วแต่ยังไม่ได้วัน OR/ยกเลิกไปไม่เข้านับ) กรอง t.or ไม่ว่าง (มีวัน OR แล้ว) ควบคู่
+        // กับ t.dep > 0
+        deposit: txInRangeByProc.filter((t) => t.dep > 0 && t.or).reduce((s, t) => s + t.dep, 0),
+        // ยอด Online Price = ยอดขายจาก OR เทียบกับชีทมัดจำ ตามที่ผู้ใช้ยืนยัน 2026-12-03 — เคสเดียวกับยอดมัดจำ
+        // รวมข้างบน (ไปถึง OR ได้) แต่อ่านฟิลด์ Online price แทน Deposit
+        online: txInRangeByProc.filter((t) => t.or).reduce((s, t) => s + t.onl, 0),
+        // ยอดขายรวม (Total Price) = Online Price จากชีท "ปรึกษา 2026"/ปิดปรึกษา (CONSULT_TX) ตามที่ผู้ใช้ยืนยัน
+        // 2026-12-03 — คนละไฟล์/คนละชุดเคสกับ deposit/online ด้านบน (ซึ่งมาจาก RAW_TX/มัดจำ 2026 ทั้งคู่) จึงไม่ใช่
+        // "ไล่ขั้นตอนเคสเดียวกัน" แบบ funnel (เหมือนกับที่การ์ด Per Bill ด้านล่างระบุไว้ชัดเจนว่าคนละชุดเคส)
+        sales: CONSULT_TX.filter(
+          (t) => t.d >= dateRange.start && t.d <= dateRange.end && (procFilter === "all" || t.p === procFilter)
+        ).reduce((s, t) => s + t.onl, 0),
       };
   // "ยอดขายปิด OR แล้ว (รวม Forecast)" การ์ดใหม่ — คำนวณสดเสมอจาก orSales.json ไม่มีค่า isJunFull แบบ hardcode
   // คู่กัน (เป็น metric ใหม่ ไม่มีของเดิมให้ validate อ้างอิง) ดูคอมเมนต์ที่ computeOrSalesClosedAll ด้านบน
@@ -3225,8 +3250,13 @@ export default function AdsDashboard() {
             คนละไฟล์/คนละชุดเคสกัน (OR จากไฟล์ "ยอด OR จริง+Forecast" ตรงๆ ไม่ใช่รวม Forecast แบบการ์ดด้านบน,
             มัดจำจาก RAW_TX ที่ dep>0, ปรึกษาจาก CONSULT_TX) จึงไม่ใช่ "เคสเดียวกันไล่ขั้นตอน" คนละเคสกันได้ ---- */}
 {activePage === "sales" && (() => {
-  const perBillOrTotal = computeOrSalesForRange(dateRange, procFilter);
-  const perBillOrCases = computeOrCasesForRange(dateRange, procFilter);
+  // OR ต่อบิล: ตัวตั้งใช้ "ยอด OR รวม" เดียวกับการ์ด "ยอดขายปิด OR แล้ว (รวม Forecast)" ด้านบน (orClosedAllTotal
+  // ที่ผู้ใช้ยืนยันแล้วว่าถูกต้อง) ตามที่ผู้ใช้ขอ 2026-12-03 — ไม่ใช่ computeOrSalesForRange ธรรมดาแบบเดิมอีกต่อไป
+  // ส่วนจำนวนเคสยืดขอบเขตวันที่ให้ตรงกับช่วงที่ใช้คำนวณ orClosedAllTotal (ถึงสิ้นเดือนปฏิทิน) เพื่อไม่ให้ตัวหารกับ
+  // ตัวตั้งอิงคนละช่วงวันที่กัน
+  const perBillOrRange = { start: dateRange.start, end: calendarMonthEnd(dateRange.end) };
+  const perBillOrTotal = orClosedAllTotal;
+  const perBillOrCases = computeOrCasesForRange(perBillOrRange, procFilter);
   const perBillOr = perBillOrCases > 0 ? perBillOrTotal / perBillOrCases : null;
 
   const depositRowsForPerBill = txInRangeByProc.filter((t) => t.dep > 0);
