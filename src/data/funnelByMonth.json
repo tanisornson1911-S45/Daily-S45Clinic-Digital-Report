@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T07:08:28.031Z",
+  "generatedAt": "2026-12-03T18:33:49.481Z",
   "minMonth": "2026-08",
   "months": {
     "2026-08": {
@@ -4595,25 +4595,27 @@
       "sourceKind": "facebook_api"
     },
     "2026-12": {
-      "daysWithData": 2,
+      "daysWithData": 3,
       "data": {
         "nose_open": {
           "label": "เสริมจมูกโอเพ่น (Nose Open)",
-          "ads": 39174,
-          "inbox": 143,
+          "ads": 52916,
+          "inbox": 217,
           "or": 5360910,
           "sales": 0,
           "basket": 0,
           "closeRate": 0,
           "adsCost": 0,
-          "adsCostOr": 0.007307341477473041,
+          "adsCostOr": 0.009870712248480202,
           "dailyAds": [
-            19837,
-            19337
+            19838,
+            19435,
+            13643
           ],
           "dailyInbox": [
             73,
-            70
+            70,
+            74
           ],
           "dailyOr": [
             0,
@@ -4750,21 +4752,23 @@
         },
         "nose_semi": {
           "label": "เสริมจมูก Semi Open",
-          "ads": 12162,
-          "inbox": 123,
+          "ads": 17961,
+          "inbox": 182,
           "or": 945890,
           "sales": 86700,
           "basket": 28900,
-          "closeRate": 0.024390243902439025,
-          "adsCost": 0.14027681660899655,
-          "adsCostOr": 0.01285773187157069,
+          "closeRate": 0.016483516483516484,
+          "adsCost": 0.20716262975778546,
+          "adsCostOr": 0.018988465889268308,
           "dailyAds": [
             6012,
-            6150
+            6196,
+            5753
           ],
           "dailyInbox": [
             73,
-            50
+            50,
+            59
           ],
           "dailyOr": [
             0,
@@ -4901,21 +4905,23 @@
         },
         "breast_lipo": {
           "label": "เสริมหน้าอก/ดูดไขมัน",
-          "ads": 5179,
-          "inbox": 36,
+          "ads": 8230,
+          "inbox": 56,
           "or": 335690,
           "sales": 0,
           "basket": 0,
           "closeRate": 0,
           "adsCost": 0,
-          "adsCostOr": 0.015427924573267002,
+          "adsCostOr": 0.024516667163156484,
           "dailyAds": [
             2567,
-            2612
+            2623,
+            3040
           ],
           "dailyInbox": [
             18,
-            18
+            18,
+            20
           ],
           "dailyOr": [
             0,
@@ -5052,21 +5058,23 @@
         },
         "brow_hairline": {
           "label": "ยกคิ้ว/ดึงหน้า/เลื่อนไรผม/เสริมหน้าผาก/เสริมขมับ/เสริมร่องแก้มซิลิโคน/เติมไขมันหน้า",
-          "ads": 28067,
-          "inbox": 250,
+          "ads": 43332,
+          "inbox": 387,
           "or": 2557500,
           "sales": 235790,
           "basket": 117895,
-          "closeRate": 0.008,
-          "adsCost": 0.1190338860850757,
-          "adsCostOr": 0.010974389051808406,
+          "closeRate": 0.00516795865633075,
+          "adsCost": 0.1837736969337122,
+          "adsCostOr": 0.016943108504398827,
           "dailyAds": [
-            18750,
-            9317
+            18766,
+            16281,
+            8285
           ],
           "dailyInbox": [
             162,
-            88
+            156,
+            69
           ],
           "dailyOr": [
             0,
@@ -5104,7 +5112,7 @@
           "dailyConsult": [
             2,
             1,
-            0,
+            1,
             0,
             0,
             0,
@@ -5203,8 +5211,8 @@
         },
         "inter": {
           "label": "Inter",
-          "ads": 6431,
-          "inbox": 30,
+          "ads": 8623,
+          "inbox": 40,
           "or": null,
           "sales": null,
           "basket": null,
@@ -5213,11 +5221,13 @@
           "adsCostOr": null,
           "dailyAds": [
             3554,
-            2877
+            2880,
+            2189
           ],
           "dailyInbox": [
             19,
-            11
+            11,
+            10
           ],
           "dailyOr": null,
           "dailyConsult": null,
@@ -5226,21 +5236,23 @@
         },
         "all": {
           "label": "รวมทุกหัตถการ",
-          "ads": 91013,
-          "inbox": 582,
+          "ads": 131062,
+          "inbox": 882,
           "or": 9199990,
           "sales": 322490,
           "basket": 64498,
-          "closeRate": 0.00859106529209622,
-          "adsCost": 0.28221960370864213,
-          "adsCostOr": 0.009892728144269723,
+          "closeRate": 0.005668934240362812,
+          "adsCost": 0.40640640019845575,
+          "adsCostOr": 0.014245885049875054,
           "dailyAds": [
-            50720,
-            40293
+            50737,
+            47415,
+            32910
           ],
           "dailyInbox": [
             345,
-            237
+            305,
+            232
           ],
           "dailyOr": [
             0,
@@ -5278,7 +5290,7 @@
           "dailyConsult": [
             7,
             3,
-            1,
+            2,
             0,
             0,
             0,
@@ -5396,15 +5408,15 @@
           "depositValue": 0
         },
         "brow_hairline": {
-          "consult": 3,
+          "consult": 4,
           "deposit": 2,
-          "consultValue": 395490,
+          "consultValue": 440390,
           "depositValue": 235790
         },
         "all": {
-          "consult": 11,
+          "consult": 12,
           "deposit": 5,
-          "consultValue": 971090,
+          "consultValue": 1015990,
           "depositValue": 322490
         }
       },
