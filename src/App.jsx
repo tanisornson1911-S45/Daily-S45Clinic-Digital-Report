@@ -1157,10 +1157,41 @@ function computeOrSalesForRange(range, proc) {
   const rows = OR_SALES_DATA.entries.filter((e) => e.d >= range.start && e.d <= range.end && (proc === "all" || e.proc === proc));
   return rows.reduce((s, e) => s + e.amount, 0);
 }
-// จำนวนเคสที่ปิด OR ตามช่วงวันที่ที่เลือก — นับจากคอลัมน์วันที่ 1-31 ของชีต "ยอดORจริง+Forecast (พี่เปา)"
-// โดยตรง (แต่ละ entry ใน OR_SALES_DATA คือหนึ่งช่องวันที่ไม่ว่างจากชีตนั้น) ตามที่ผู้ใช้ระบุ — กรองตามวันได้จริง
-// ต่างจาก "จำนวนเคส" ในชีตซึ่งเป็นยอดรวมทั้งเดือนต่อแถว ไม่มีวันที่กำกับให้กรองเป็นช่วงย่อยได้
+// ถ้า range ตรงกับเต็มเดือนปฏิทินพอดี (หนึ่งเดือนหรือหลายเดือนติดกัน) คืน array ของคีย์ "YYYY-MM" — ใช้เช็คว่า
+// จะใช้ casesByMonth (แม่นยำ 100%) แทนการนับ day-column ได้ไหม · คืน null ถ้า range ไม่ใช่เต็มเดือนพอดี (วันเริ่ม
+// ไม่ใช่วันที่ 1 หรือวันจบไม่ใช่วันสุดท้ายของเดือน)
+function fullMonthsInRange(range) {
+  if (range.start.slice(8, 10) !== "01") return null;
+  const [endY, endM] = range.end.slice(0, 7).split("-").map(Number);
+  const lastDayOfEndMonth = new Date(endY, endM, 0).getDate();
+  if (Number(range.end.slice(8, 10)) !== lastDayOfEndMonth) return null;
+  const months = [];
+  let [y, m] = range.start.slice(0, 7).split("-").map(Number);
+  while (`${y}-${String(m).padStart(2, "0")}` <= range.end.slice(0, 7)) {
+    months.push(`${y}-${String(m).padStart(2, "0")}`);
+    m++;
+    if (m > 12) {
+      m = 1;
+      y++;
+    }
+  }
+  return months;
+}
+// จำนวนเคสที่ปิด OR ตามช่วงวันที่ที่เลือก — ถ้า range ตรงกับเต็มเดือนปฏิทินพอดี ใช้ casesByMonth (รวมคอลัมน์
+// "จำนวนเคส" ของชีตเองตาม เดือน×หัตถการ ตรงๆ จาก scripts/build-or-sales.mjs) ซึ่งแม่นยำ 100% ตามที่ผู้ใช้รายงาน
+// 2026-12-03 ว่าจำนวนเคส OR ไม่ตรงหลายหัตถการ ไม่ใช่แค่ nose_open — ถ้า range ไม่ใช่เต็มเดือน (หรือ KV ยังไม่มี
+// casesByMonth เพราะ pipeline ยังไม่รันรอบใหม่) fallback เป็นการนับ day-column เหมือนเดิม (~3% คลาดเคลื่อนได้
+// ตามที่เคยบันทึกไว้ เพราะเคสหนึ่งอาจแยกยอดคร่อมวันมากกว่า 1 ช่อง)
 function computeOrCasesForRange(range, proc) {
+  const months = OR_SALES_DATA.casesByMonth ? fullMonthsInRange(range) : null;
+  if (months) {
+    return months.reduce((sum, mk) => {
+      const byProc = OR_SALES_DATA.casesByMonth[mk];
+      if (!byProc) return sum;
+      if (proc === "all") return sum + Object.values(byProc).reduce((s, v) => s + v, 0);
+      return sum + (byProc[proc] || 0);
+    }, 0);
+  }
   return OR_SALES_DATA.entries.filter((e) => e.d >= range.start && e.d <= range.end && (proc === "all" || e.proc === proc)).length;
 }
 // วันสุดท้ายของเดือนปฏิทินที่ dateStr (YYYY-MM-DD) อยู่ เช่น "2026-10-19" -> "2026-10-31"
