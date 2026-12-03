@@ -3220,6 +3220,71 @@ export default function AdsDashboard() {
         </div>
 )}
 
+        {/* ---- ยอดเฉลี่ยต่อบิล (Per Bill) แยกตามขั้นตอน OR/มัดจำ/ปรึกษา — ผู้ใช้ขอ 2026-12-03 ไว้ใต้การ์ด
+            "ยอดขายรวมทุกช่องทาง" ด้านบน · กรองตาม procFilter/dateRange เดียวกับการ์ดนั้น · 3 ขั้นตอนนี้นับจาก
+            คนละไฟล์/คนละชุดเคสกัน (OR จากไฟล์ "ยอด OR จริง+Forecast" ตรงๆ ไม่ใช่รวม Forecast แบบการ์ดด้านบน,
+            มัดจำจาก RAW_TX ที่ dep>0, ปรึกษาจาก CONSULT_TX) จึงไม่ใช่ "เคสเดียวกันไล่ขั้นตอน" คนละเคสกันได้ ---- */}
+{activePage === "sales" && (() => {
+  const perBillOrTotal = computeOrSalesForRange(dateRange, procFilter);
+  const perBillOrCases = computeOrCasesForRange(dateRange, procFilter);
+  const perBillOr = perBillOrCases > 0 ? perBillOrTotal / perBillOrCases : null;
+
+  const depositRowsForPerBill = txInRangeByProc.filter((t) => t.dep > 0);
+  const perBillDepositCases = depositRowsForPerBill.length;
+  const perBillDepositTotal = depositRowsForPerBill.reduce((s, t) => s + t.dep, 0);
+  const perBillDeposit = perBillDepositCases > 0 ? perBillDepositTotal / perBillDepositCases : null;
+
+  const consultRowsForPerBill = CONSULT_TX.filter(
+    (t) => t.d >= dateRange.start && t.d <= dateRange.end && (procFilter === "all" || t.p === procFilter)
+  );
+  const perBillConsultCases = consultRowsForPerBill.length;
+  const perBillConsultTotal = consultRowsForPerBill.reduce((s, t) => s + t.onl, 0);
+  const perBillConsult = perBillConsultCases > 0 ? perBillConsultTotal / perBillConsultCases : null;
+
+  return (
+        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm mb-6">
+          <div className="flex items-center gap-2 mb-1">
+            <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+              <ClipboardCheck size={16} />
+            </div>
+            <h2 className="text-sm font-semibold text-slate-700">ยอดเฉลี่ยต่อบิล (Per Bill) แยกตามขั้นตอน</h2>
+          </div>
+          <p className="text-xs text-slate-400 mb-4 ml-10">
+            {procFilter === "all" ? "รวมทุกหัตถการ" : CATEGORIES[procFilter].label} · {rangeLabel} · ยอดเฉลี่ยต่อบิล = ยอดรวมของขั้นตอนนั้น ÷ จำนวนเคสของขั้นตอนนั้น (คนละชุดเคสกัน ไม่ใช่เคสเดียวกันไล่ 3 ขั้นตอน)
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-violet-50 rounded-xl p-3">
+              <p className="text-[11px] text-violet-600 font-medium mb-0.5">OR ต่อบิล</p>
+              <p className="text-lg font-bold text-violet-700">
+                {perBillOr != null ? `฿${fmtTHB(Math.round(perBillOr))}` : "ไม่มีข้อมูล"}
+              </p>
+              <p className="text-[11px] text-violet-400 mt-1">
+                {perBillOrCases > 0 ? `${perBillOrCases} เคส · รวม ฿${fmtTHB(perBillOrTotal)}` : "ไม่มีเคสในช่วงนี้"}
+              </p>
+            </div>
+            <div className="bg-amber-50 rounded-xl p-3">
+              <p className="text-[11px] text-amber-600 font-medium mb-0.5">มัดจำต่อบิล</p>
+              <p className="text-lg font-bold text-amber-700">
+                {perBillDeposit != null ? `฿${fmtTHB(Math.round(perBillDeposit))}` : "ไม่มีข้อมูล"}
+              </p>
+              <p className="text-[11px] text-amber-400 mt-1">
+                {perBillDepositCases > 0 ? `${perBillDepositCases} เคส · รวม ฿${fmtTHB(perBillDepositTotal)}` : "ไม่มีเคสในช่วงนี้"}
+              </p>
+            </div>
+            <div className="bg-sky-50 rounded-xl p-3">
+              <p className="text-[11px] text-sky-600 font-medium mb-0.5">ปรึกษาต่อบิล</p>
+              <p className="text-lg font-bold text-sky-700">
+                {perBillConsult != null ? `฿${fmtTHB(Math.round(perBillConsult))}` : "ไม่มีข้อมูล"}
+              </p>
+              <p className="text-[11px] text-sky-400 mt-1">
+                {perBillConsultCases > 0 ? `${perBillConsultCases} เคส · รวม ฿${fmtTHB(perBillConsultTotal)}` : "ไม่มีเคสในช่วงนี้"}
+              </p>
+            </div>
+          </div>
+        </div>
+  );
+})()}
+
         {/* ---- Facebook-only sales breakdown ---- */}
 {activePage === "sales" && (
         <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm mb-6">
