@@ -19,6 +19,23 @@
 :root { --glass-blur: blur(20px) saturate(160%); color-scheme: light; }
 
 /* ============================================================
+   Popover surface — fully opaque, NOT glass
+   -----------------------------------------------------------
+   The glass treatment above makes .bg-white translucent everywhere,
+   which is right for a card sitting over the static page background,
+   but wrong for a dropdown/calendar panel that floats over OTHER
+   live UI content (table rows, other cards) when opened — at 60%
+   opacity + blur, whatever sits underneath bleeds through and visually
+   competes with the panel's own text ("Dropdown โดนบัง", reported
+   2026-12-03). Used by the shared Select component's option list and
+   DateRangePicker's calendar panel — anything that opens on top of
+   dynamic content, not just the page backdrop, needs this instead of
+   bg-white so it stays legible regardless of what's underneath.
+   ============================================================ */
+.popover-surface { background-color: #ffffff !important; }
+.dark .popover-surface { background-color: #1c1d21 !important; }
+
+/* ============================================================
    Range slider (budget planner + Option calculator sliders) — fully custom
    -----------------------------------------------------------
    Two problems with leaning on native rendering + accent-color:

@@ -985,7 +985,7 @@ function Select({ icon: Icon, value, onChange, options }) {
       {open && (
         <div
           role="listbox"
-          className="absolute z-50 mt-1 min-w-full w-max max-w-xs max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1"
+          className="absolute z-50 mt-1 min-w-full w-max max-w-xs max-h-64 overflow-y-auto rounded-xl border border-slate-200 popover-surface shadow-lg py-1"
         >
           {options.map(([val, label]) => (
             <button
@@ -1766,7 +1766,7 @@ function DateRangePicker({ value, compareEnabled, compareValue, onApply, presets
         <ChevronDown size={16} className="text-slate-400" />
       </button>
       {open && (
-        <div className="absolute z-30 mt-2 right-0 bg-white border border-slate-200 rounded-xl shadow-lg flex flex-col sm:flex-row overflow-hidden w-[92vw] max-w-[640px] sm:w-[640px]">
+        <div className="absolute z-30 mt-2 right-0 popover-surface border border-slate-200 rounded-xl shadow-lg flex flex-col sm:flex-row overflow-hidden w-[92vw] max-w-[640px] sm:w-[640px]">
           <div className="w-full sm:w-40 border-b sm:border-b-0 sm:border-r border-slate-100 p-3 shrink-0">
             <p className="text-xs font-semibold text-slate-400 mb-2 px-1">ใช้ล่าสุด</p>
             <div className="flex sm:block gap-1 sm:gap-0 space-y-0 sm:space-y-0.5 overflow-x-auto sm:overflow-visible max-h-none sm:max-h-72">
