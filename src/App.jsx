@@ -1226,28 +1226,21 @@ function computeOnlineAdsRevenueForRange(range, proc) {
   }
   return total;
 }
-// "ยอดขายจาก Facebook แยกตามหัตถการ" (หน้ายอดขาย) — เดิมคำนวณ total/online/deposit ทั้ง 3 ค่าจาก RAW_TX.tot/
-// .onl/.dep ตรงๆ ของแถวที่ ch==="Facebook" ทำให้ "ยอดขายรวม" นับยอดขายจริงตกหล่นไปมากเหมือนปัญหาเดียวกับ Sales
-// Funnel Performance ที่แก้ไปแล้ว (ดูคอมเมนต์ที่ computeOrSalesForRange) ผู้ใช้ยืนยัน 2026-12-03 ให้เช็ค/แก้ตามนิยาม
-// เดียวกับการ์ด "ยอดขายรวมทุกช่องทาง": ยอดมัดจำ/ยอด Online Price นับเฉพาะเคสที่ "ไปถึง OR ได้" (t.or ไม่ว่าง) จาก
-// RAW_TX เหมือนเดิม แต่ "ยอดขายรวม" อิงยอดปิด OR จริงจากชีตทางการ (OR_SALES_DATA) — join กับ RAW_TX_CHANNEL_INDEX
-// แบบเดียวกับ computeOnlineAdsRevenueForRange เพื่อกรองเฉพาะช่องทาง Facebook (OR_SALES_DATA เองไม่มีคอลัมน์ช่องทาง)
-// หมายเหตุ: คอลัมน์ "ยอดขายรวม" ของการ์ดนี้ จึงยังอิงฝั่ง OR เหมือนเดิม ไม่ได้สวิตช์ไปใช้ CONSULT_TX แบบ Box
-// "ยอดขายรวม (Total Price)" ด้านบน เพราะไฟล์ "ปรึกษา 2026"/CONSULT_TX ไม่มีคอลัมน์ช่องทางให้กรองเฉพาะ Facebook ได้
+// "ยอดขายจาก Facebook แยกตามหัตถการ" (หน้ายอดขาย) — ผู้ใช้ยืนยัน 2026-12-03 (รอบสอง หลังเห็นตารางจริง) ว่าทั้ง 3
+// คอลัมน์ต้อง Tracking มาจากชีท "มัดจำ 2026"/RAW_TX ไฟล์เดียวทั้งหมด ไม่ใช่ไปอิงชีต OR ทางการ (orSales.json) แบบที่
+// เคยลองเปลี่ยนไปก่อนหน้านี้ในรอบแรก (ลองแก้แล้วคอลัมน์ "ยอดขายรวม" ไปอิงเคสคนละชุดกับ "ยอดขายออนไลน์"/"ยอดมัดจำ"
+// ที่ยังอิง RAW_TX เดิม ทำให้ตัวเลขดูขัดกันเอง เช่น ออนไลน์ > ยอดขายรวม) — ยอดขายรวม = Total price, ยอดขายออนไลน์ =
+// Online price, ยอดมัดจำ = Deposit ของ RAW_TX ทั้งหมด กรอง ch==="Facebook" + หัตถการ และเคสที่ "ไปถึง OR ได้" (t.or
+// ไม่ว่าง) ตามนิยามเดียวกับกล่อง "ยอดขายรวมทุกช่องทาง" ด้านบน (Box 1/2)
 function computeFbSurgeryForRange(range) {
   return ["nose_open", "nose_semi", "brow_hairline", "breast_lipo"].map((k) => {
     const rows = RAW_TX.filter((t) => t.ch === "Facebook" && t.p === k && t.d >= range.start && t.d <= range.end && t.or);
-    const orRows = OR_SALES_DATA.entries.filter((e) => e.proc === k && e.d >= range.start && e.d <= range.end);
-    const total = orRows.reduce((s, e) => {
-      const ch = RAW_TX_CHANNEL_INDEX.get(`${e.d}|${e.doctor}|${e.proc}`);
-      return ch === "Facebook" ? s + e.amount : s;
-    }, 0);
     return {
       key: k,
       cases: rows.length,
       deposit: rows.filter((t) => t.dep > 0).reduce((s, t) => s + t.dep, 0),
       online: rows.reduce((s, t) => s + t.onl, 0),
-      total,
+      total: rows.reduce((s, t) => s + t.tot, 0),
     };
   });
 }
