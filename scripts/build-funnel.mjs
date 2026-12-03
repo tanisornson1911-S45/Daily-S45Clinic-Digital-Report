@@ -277,7 +277,10 @@ function buildMonthFunnel(monthIso, blocks, rawTx, consultTx, orSalesEntries) {
         const oi = orDayIndex(t.or);
         if (oi >= 0) dailyOrCases[oi]++;
       }
-      if (t.dep > 0 || t.cons) {
+      // "ยอดขาย" ของการ์ด Sales Funnel Performance นับเฉพาะเคสปิดมัดจำ (t.dep > 0) ตามที่ผู้ใช้ยืนยัน 2026-12-03 —
+      // เดิมรวม t.cons (คอลัมน์ "ปรึกษา" ในชีตมัดจำ 2026 เดียวกัน) เข้าไปด้วย ("มัดจำ+ปรึกษา") แต่ผู้ใช้ขอให้ตัด
+      // ส่วนปรึกษาออก เหลือแค่ยอดปิดมัดจำล้วนๆ
+      if (t.dep > 0) {
         closedCount++;
         sales += amt;
       }

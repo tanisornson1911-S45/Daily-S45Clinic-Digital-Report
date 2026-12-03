@@ -2185,9 +2185,11 @@ export default function AdsDashboard() {
           const rowsInRange = procKey ? txInRange.filter((t) => t.p === procKey) : txInRange.filter((t) => DAILY_CATEGORY_KEYS.includes(t.p));
           const closedCases = rowsInRange.filter((t) => t.dep > 0);
           sales = closedCases.reduce((s, t) => s + t.tot, 0);
-          const rowsAll = procKey ? RAW_TX.filter((t) => t.p === procKey) : RAW_TX.filter((t) => DAILY_CATEGORY_KEYS.includes(t.p));
-          const orCases = rowsAll.filter((t) => t.or && t.or >= dateRange.start && t.or <= dateRange.end);
-          orRevenue = orCases.reduce((s, t) => s + t.tot, 0);
+          // ยอด OR จริง — อิงชีตทางการ "ยอดORจริง+Forecast (พี่เปา)" (orSales.json) แทน RAW_TX.tot ตามที่ผู้ใช้
+          // ยืนยัน 2026-12-03 ว่าตัวเลขไม่ตรง (RAW_TX นับยอดขายจริงตกหล่นไปมาก — ดูคอมเมนต์ที่ computeOrSalesForRange
+          // ด้านบน) จุดนี้เป็นการคำนวณสดแยกต่างหากจาก funnelByMonth.json ที่ build-funnel.mjs สร้าง (ซึ่งสวิตช์ไปใช้
+          // orSales.json ไปแล้วรอบก่อนหน้า) เพิ่งพบว่าจุดนี้ยังไม่ได้แก้ตาม
+          orRevenue = computeOrSalesForRange(dateRange, procKey || "all");
           basket = closedCases.length > 0 ? sales / closedCases.length : null;
           closeRate = inbox > 0 ? closedCases.length / inbox : null;
           adsCost = sales > 0 ? ads / sales : null;
@@ -3861,7 +3863,7 @@ export default function AdsDashboard() {
           ) : (
           <>
           <p className="text-xs text-slate-400 mb-4">
-            {funnel.label} · ยอดยิง Ads → Inbox{funnel.sales != null ? " → ปิดบิล (มัดจำ+ปรึกษา) → ยอด OR จริง" : ""} · {rangeLabel}
+            {funnel.label} · ยอดยิง Ads → Inbox{funnel.sales != null ? " → ปิดบิล (มัดจำ) → ยอด OR จริง" : ""} · {rangeLabel}
           </p>
 
           {/* Funnel metric cards */}
@@ -3883,7 +3885,7 @@ export default function AdsDashboard() {
             <div className="bg-amber-50 rounded-xl p-3">
               <div className="flex items-center gap-1.5 mb-1">
                 <Wallet size={12} className="text-amber-500" />
-                <p className="text-[11px] text-amber-600 font-medium">ยอดขาย (มัดจำ+ปรึกษา)</p>
+                <p className="text-[11px] text-amber-600 font-medium">ยอดขาย (ปิดมัดจำ)</p>
               </div>
               <p className="text-base font-bold text-amber-700">{funnel.sales != null ? `฿${fmtTHB(funnel.sales)}` : "—"}</p>
             </div>
