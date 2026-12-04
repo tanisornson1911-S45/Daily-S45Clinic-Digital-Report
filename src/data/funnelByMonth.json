@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T19:47:36.810Z",
+  "generatedAt": "2026-12-04T18:33:36.729Z",
   "minMonth": "2026-08",
   "months": {
     "2026-08": {
@@ -2306,10 +2306,10 @@
           "ads": 1051152,
           "inbox": 3467,
           "or": 11221669,
-          "sales": 7710765,
-          "basket": 202914.86842105264,
+          "sales": 7700765,
+          "basket": 202651.7105263158,
           "closeRate": 0.010960484568791463,
-          "adsCost": 0.13632266059204243,
+          "adsCost": 0.13649968542086402,
           "adsCostOr": 0.0936716276339999,
           "dailyAds": [
             31029,
@@ -3223,10 +3223,10 @@
           "ads": 1884302,
           "inbox": 8791,
           "or": 15575801,
-          "sales": 12052335,
-          "basket": 131003.64130434782,
+          "sales": 12042335,
+          "basket": 130894.94565217392,
           "closeRate": 0.010465248549653054,
-          "adsCost": 0.15634331438679724,
+          "adsCost": 0.1564731424594981,
           "adsCostOr": 0.12097625027438397,
           "dailyAds": [
             57739,
@@ -3433,7 +3433,7 @@
           "consult": 77,
           "deposit": 38,
           "consultValue": 18102760,
-          "depositValue": 7710765
+          "depositValue": 7700765
         },
         "nose_semi": {
           "consult": 60,
@@ -3457,7 +3457,7 @@
           "consult": 183,
           "deposit": 92,
           "consultValue": 25788700,
-          "depositValue": 12052335
+          "depositValue": 12042335
         }
       },
       "sourceKind": "facebook_api"
@@ -4079,10 +4079,10 @@
           "ads": 508919,
           "inbox": 3355,
           "or": 3847602,
-          "sales": 3780180,
-          "basket": 118130.625,
+          "sales": 3846170,
+          "basket": 120192.8125,
           "closeRate": 0.009538002980625931,
-          "adsCost": 0.13462824521583627,
+          "adsCost": 0.1323183842627861,
           "adsCostOr": 0.13226913802415113,
           "dailyAds": [
             14785,
@@ -4361,10 +4361,10 @@
           "ads": 1530128,
           "inbox": 8072,
           "or": 14061094,
-          "sales": 12961490,
-          "basket": 140885.76086956522,
+          "sales": 13027480,
+          "basket": 141603.04347826086,
           "closeRate": 0.011397423191278493,
-          "adsCost": 0.11805185977846683,
+          "adsCost": 0.11745387442544529,
           "adsCostOr": 0.10881998228587335,
           "dailyAds": [
             49883,
@@ -4583,39 +4583,41 @@
           "consult": 37,
           "deposit": 32,
           "consultValue": 4028330,
-          "depositValue": 3780180
+          "depositValue": 3846170
         },
         "all": {
           "consult": 148,
           "deposit": 92,
           "consultValue": 20170090,
-          "depositValue": 12961490
+          "depositValue": 13027480
         }
       },
       "sourceKind": "facebook_api"
     },
     "2026-12": {
-      "daysWithData": 3,
+      "daysWithData": 4,
       "data": {
         "nose_open": {
           "label": "เสริมจมูกโอเพ่น (Nose Open)",
-          "ads": 52934,
-          "inbox": 217,
+          "ads": 65283,
+          "inbox": 274,
           "or": 5360910,
           "sales": 0,
           "basket": 0,
           "closeRate": 0,
           "adsCost": 0,
-          "adsCostOr": 0.009874069887388521,
+          "adsCostOr": 0.012177596713990721,
           "dailyAds": [
             19838,
-            19435,
-            13661
+            19436,
+            13776,
+            12233
           ],
           "dailyInbox": [
             73,
             70,
-            74
+            74,
+            57
           ],
           "dailyOr": [
             0,
@@ -4752,23 +4754,25 @@
         },
         "nose_semi": {
           "label": "เสริมจมูก Semi Open",
-          "ads": 17976,
-          "inbox": 182,
+          "ads": 23687,
+          "inbox": 221,
           "or": 958806,
-          "sales": 86700,
-          "basket": 28900,
-          "closeRate": 0.016483516483516484,
-          "adsCost": 0.2073356401384083,
-          "adsCostOr": 0.018748318220787104,
+          "sales": 172500,
+          "basket": 34500,
+          "closeRate": 0.02262443438914027,
+          "adsCost": 0.1373159420289855,
+          "adsCostOr": 0.02470468478503472,
           "dailyAds": [
             6012,
             6196,
-            5768
+            5817,
+            5662
           ],
           "dailyInbox": [
             73,
             50,
-            59
+            59,
+            39
           ],
           "dailyOr": [
             0,
@@ -4807,7 +4811,7 @@
             1,
             1,
             1,
-            0,
+            2,
             0,
             0,
             0,
@@ -4840,7 +4844,7 @@
             1,
             1,
             1,
-            0,
+            2,
             0,
             0,
             0,
@@ -4876,7 +4880,7 @@
             1,
             0,
             0,
-            0,
+            1,
             0,
             1,
             0,
@@ -4897,7 +4901,7 @@
             0,
             0,
             0,
-            0,
+            1,
             0,
             0,
             0
@@ -4905,23 +4909,25 @@
         },
         "breast_lipo": {
           "label": "เสริมหน้าอก/ดูดไขมัน",
-          "ads": 8232,
-          "inbox": 56,
+          "ads": 11723,
+          "inbox": 84,
           "or": 339190,
           "sales": 0,
           "basket": 0,
           "closeRate": 0,
           "adsCost": 0,
-          "adsCostOr": 0.024269583419322505,
+          "adsCostOr": 0.0345617500515935,
           "dailyAds": [
             2567,
-            2623,
-            3042
+            2624,
+            3059,
+            3473
           ],
           "dailyInbox": [
             18,
             18,
-            20
+            20,
+            28
           ],
           "dailyOr": [
             0,
@@ -5058,23 +5064,25 @@
         },
         "brow_hairline": {
           "label": "ยกคิ้ว/ดึงหน้า/เลื่อนไรผม/เสริมหน้าผาก/เสริมขมับ/เสริมร่องแก้มซิลิโคน/เติมไขมันหน้า",
-          "ads": 43613,
-          "inbox": 389,
+          "ads": 59054,
+          "inbox": 531,
           "or": 2665507,
           "sales": 235790,
           "basket": 117895,
-          "closeRate": 0.005141388174807198,
-          "adsCost": 0.1849654353450104,
-          "adsCostOr": 0.01636199042058415,
+          "closeRate": 0.003766478342749529,
+          "adsCost": 0.25045167309894395,
+          "adsCostOr": 0.022154884605442793,
           "dailyAds": [
             18766,
-            16281,
-            8566
+            16286,
+            15374,
+            8628
           ],
           "dailyInbox": [
             162,
             156,
-            71
+            135,
+            78
           ],
           "dailyOr": [
             0,
@@ -5211,8 +5219,8 @@
         },
         "inter": {
           "label": "Inter",
-          "ads": 8624,
-          "inbox": 40,
+          "ads": 11500,
+          "inbox": 54,
           "or": null,
           "sales": null,
           "basket": null,
@@ -5222,12 +5230,14 @@
           "dailyAds": [
             3554,
             2880,
-            2190
+            2192,
+            2874
           ],
           "dailyInbox": [
             19,
             11,
-            10
+            10,
+            14
           ],
           "dailyOr": null,
           "dailyConsult": null,
@@ -5236,23 +5246,25 @@
         },
         "all": {
           "label": "รวมทุกหัตถการ",
-          "ads": 131379,
-          "inbox": 884,
+          "ads": 171247,
+          "inbox": 1164,
           "or": 9324413,
-          "sales": 322490,
-          "basket": 64498,
-          "closeRate": 0.005656108597285068,
-          "adsCost": 0.4073893764147726,
-          "adsCostOr": 0.014089787743206999,
+          "sales": 408290,
+          "basket": 58327.142857142855,
+          "closeRate": 0.006013745704467354,
+          "adsCost": 0.41942491856278624,
+          "adsCostOr": 0.018365445631805456,
           "dailyAds": [
             50737,
-            47415,
-            33227
+            47422,
+            40218,
+            32870
           ],
           "dailyInbox": [
             345,
             305,
-            234
+            298,
+            216
           ],
           "dailyOr": [
             0,
@@ -5291,7 +5303,7 @@
             7,
             3,
             2,
-            0,
+            2,
             0,
             0,
             0,
@@ -5324,7 +5336,7 @@
             3,
             1,
             1,
-            0,
+            2,
             0,
             0,
             0,
@@ -5360,7 +5372,7 @@
             1,
             0,
             0,
-            0,
+            1,
             0,
             1,
             0,
@@ -5381,7 +5393,7 @@
             0,
             0,
             0,
-            0,
+            1,
             0,
             0,
             0
@@ -5396,10 +5408,10 @@
           "depositValue": 0
         },
         "nose_semi": {
-          "consult": 3,
-          "deposit": 3,
-          "consultValue": 89700,
-          "depositValue": 86700
+          "consult": 5,
+          "deposit": 5,
+          "consultValue": 175500,
+          "depositValue": 172500
         },
         "breast_lipo": {
           "consult": 2,
@@ -5414,10 +5426,10 @@
           "depositValue": 235790
         },
         "all": {
-          "consult": 12,
-          "deposit": 5,
-          "consultValue": 1015990,
-          "depositValue": 322490
+          "consult": 14,
+          "deposit": 7,
+          "consultValue": 1101790,
+          "depositValue": 408290
         }
       },
       "sourceKind": "facebook_api"
